@@ -47,6 +47,8 @@ jobs:
             exit 1
           fi
       - run: npm ci
+      # Electron lädt sein Programm seit v44 erst beim ersten Start; der Windows-Build braucht es in node_modules/electron/dist
+      - run: node node_modules/electron/install.js
       - run: npm run typecheck
       - run: npm test
       - run: npm run ${{ matrix.script }}
