@@ -136,13 +136,15 @@ export async function importPaths(paths: string[], folder: string | null): Promi
 }
 
 /**
- * Leitet Downloads einer Web-Sitzung (Exchange, lehre) in den Doc-Hub um.
+ * Leitet Downloads einer Web-Sitzung (jeder Web-Tab) in den Doc-Hub um. Der Ordner wird erst beim Download bestimmt,
+ * damit ein umbenannter Tab in den Ordner mit seinem neuen Namen speichert.
  * Dateitypen, die der Hub nicht annimmt, laufen weiter über den normalen Speichern-Dialog.
  */
-export function captureDownloads(ses: Session, win: BrowserWindow, folder: string): void {
+export function captureDownloads(ses: Session, win: BrowserWindow, folderOf: () => string): void {
   ses.on('will-download', (_e, item) => {
     const name = item.getFilename()
     if (!IMPORT_EXTS.has(extOf(name))) return
+    const folder = folderOf()
     void (async () => {
       const dir = await mkdtemp(join(app.getPath('temp'), 'uni-hub-dl-'))
       const tmp = join(dir, basename(name))

@@ -36,7 +36,7 @@ Uni-Hub bündelt Studienorganisation an einem Ort: Übersicht, Aufgaben, Lernpla
 
 ## 2. Die Oberfläche
 
-Links liegt die Seitenleiste mit den Bereichen **Übersicht, To-Do, Lernplaner, Kalender, Doc-Hub, Anki** und den Web-Diensten **Exchange, lehre.charite, AMBOSS, MOSES**. Unten stehen die **Einstellungen**. Das Menü-Symbol oben links klappt die Leiste ein (nur Symbole). Läuft ein Pomodoro-Timer, erscheint die Restzeit in der Seitenleiste; ein Klick führt zum Lernplaner.
+Links liegt die Seitenleiste mit den Bereichen **Übersicht, To-Do, Lernplaner, Kalender, Doc-Hub, Anki** und den Web-Diensten (anfangs **Exchange, lehre.charite, AMBOSS, MOSES**, anpassbar in den Einstellungen). Unten stehen die **Einstellungen**. Das Menü-Symbol oben links klappt die Leiste ein (nur Symbole). Läuft ein Pomodoro-Timer, erscheint die Restzeit in der Seitenleiste; ein Klick führt zum Lernplaner.
 
 Das Design (dunkel oder hell) stellst du unter *Einstellungen → Darstellung* ein. Fenstergröße und -position merkt sich die App.
 
@@ -110,7 +110,7 @@ Deine Lernunterlagen an einem Ort, mit Volltextsuche.
 - **Anzeigen:** PDFs, Bilder und Text direkt in der App; DOCX als Seite; PPTX als Text je Folie (für Layout und Bilder *Extern öffnen*).
 - **Suchen:** Das Suchfeld durchsucht Titel, Ordner, Tags und den Inhalt aller Dokumente und zeigt Treffer-Auszüge. Gescannte PDFs und Bilder haben keinen Text und sind nicht durchsuchbar; Dateien über 300 MB werden nicht ausgelesen.
 - **Ordnen:** Mit dem Stift vergibst du Titel, Ordner und Tags; die Auswahl oben filtert nach Ordner. Das Papierkorb-Symbol entfernt nur die Kopie in Uni-Hub, nie das Original.
-- **Automatisch:** Dateien, die du in Exchange oder lehre.charite herunterlädst, landen im Ordner „Exchange“ bzw. „lehre.charite“.
+- **Automatisch:** Dateien, die du in einem Web-Tab (z. B. Exchange oder lehre.charite) herunterlädst, landen im Ordner mit dem Namen des Tabs.
 
 ## 8. Anki
 
@@ -124,6 +124,8 @@ Karteikarten, kompatibel mit Anki-Paketen, mit Lernalgorithmus FSRS.
 - **Aus lehre.charite:** Ein dort heruntergeladenes `.apkg` wird automatisch importiert (ohne Lernfortschritt) und per Windows-Benachrichtigung gemeldet; ein Klick darauf öffnet Anki.
 
 **Exportieren:** Das Paket enthält Unterstapel und Medien und lässt sich in Anki öffnen. Optional mit Lernfortschritt.
+
+**Installiertes Anki verwenden:** Unter *Einstellungen → Anki* lässt sich einschalten, dass ein Klick auf den Anki-Tab das auf dem Computer installierte Anki (von ankiweb.net) öffnet statt der eingebauten Ansicht. Die Einstellungen zeigen, ob und wo Anki gefunden wurde (Windows und macOS; unter Linux noch nicht unterstützt). Deine Karten in Uni-Hub bleiben erhalten; um sie in Anki weiterzulernen, exportiere sie vorher als `.apkg`. Die Übersicht und Benachrichtigungen führen weiter in die eingebaute Ansicht.
 
 **Karten anlegen:** *Karte hinzufügen* – Stapel und Kartentyp wählen:
 - **Einfach:** Vorder- und Rückseite.
@@ -146,6 +148,7 @@ Nicht enthalten: getippte Antworten, gefilterte Stapel, Rückgängig beim Bewert
 - **Links** aus den Seiten öffnen im Standardbrowser (nur `https`).
 - **Abmelden/zurücksetzen:** *Einstellungen → Sitzungen widerrufen*.
 - Manche Seiten sind möglicherweise nur im Uni-Netz oder per VPN erreichbar.
+- **Anpassen:** Unter *Einstellungen → Web-Tabs* lassen sich Name und Startseite jedes Tabs ändern, die Reihenfolge verschieben, Tabs entfernen und eigene Webseiten hinzufügen (nur `https`, höchstens 20 Tabs). Jeder Tab hat eine eigene Anmeldung. Wird ein Tab entfernt, werden beim Speichern seine Anmeldung und gespeicherten Daten gelöscht; davor erscheint eine Warnung, die sich mit *Nicht mehr anzeigen* abschalten und in derselben Karte wieder einschalten lässt. *Standard wiederherstellen* bringt die vier mitgelieferten Tabs zurück. Dokumente, die du in einem Web-Tab herunterlädst, landen automatisch im Doc-Hub, in einem Ordner mit dem Namen des Tabs. Anki-Pakete (`.apkg`) aus lehre.charite werden weiterhin direkt in Anki importiert.
 
 ## 10. Einstellungen
 
@@ -154,6 +157,8 @@ Nicht enthalten: getippte Antworten, gefilterte Stapel, Rückgängig beim Bewert
 | **Darstellung** | dunkel oder hell |
 | **Benachrichtigungen** | Terminerinnerungen ein/aus, Vorlaufzeit, Testbenachrichtigung |
 | **Hintergrund** | Beim Schließen im Infobereich weiterlaufen (Standard: an); mit Windows starten (nur installierte App; startet ohne Fenster im Infobereich) |
+| **Anki** | Installiertes Anki statt der eingebauten Ansicht öffnen |
+| **Web-Tabs** | Name und Startseite der Web-Tabs ändern, Reihenfolge, eigene Webseiten hinzufügen oder entfernen |
 | **Sitzungen widerrufen** | Anmeldung je Dienst löschen |
 | **Daten & Wartung** | Version, *Jetzt sichern*, Ordner (Sicherungen, Datenordner, Protokoll), *Alle Daten löschen …* |
 | **Über Uni-Hub** | Autor, Haftungsausschluss, Lizenzen |

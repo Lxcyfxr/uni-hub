@@ -1,16 +1,11 @@
-export type ModuleId = 'home' | 'todo' | 'study' | 'calendar' | 'docs' | 'anki' | 'mail' | 'lehre' | 'amboss' | 'moses' | 'settings'
+import type { WebTab } from './webtabs'
 
-export const WEB_MODULES = {
-  mail: { url: 'https://oow.charite.de/owa/', partition: 'persist:outlook' },
-  lehre: { url: 'https://lehre.charite.de/', partition: 'persist:lehre' },
-  amboss: { url: 'https://next.amboss.com/de', partition: 'persist:amboss' },
-  moses: { url: 'https://moses.charite.de/', partition: 'persist:moses' }
-} as const
+export type CoreModuleId = 'home' | 'todo' | 'study' | 'calendar' | 'docs' | 'anki' | 'settings'
+/** Feste Bereiche oder die Kennung eines Web-Tabs (siehe webtabs.ts) */
+export type ModuleId = CoreModuleId | (string & {})
 
-export type WebModuleId = keyof typeof WEB_MODULES
-
-/** Dienste mit Anmeldung, deren Sitzung sich in den Einstellungen widerrufen lässt */
-export type SessionId = WebModuleId
+/** Web-Tabs mit Anmeldung, deren Sitzung sich in den Einstellungen widerrufen lässt */
+export type SessionId = string
 
 export interface Bounds { x: number; y: number; width: number; height: number }
 
@@ -325,7 +320,11 @@ export interface AppInfo {
 
 export interface UniApi {
   web: {
-    show(id: WebModuleId, bounds: Bounds): Promise<void>
+    show(id: string, bounds: Bounds): Promise<void>
+    /** Web-Tabs der Seitenleiste in ihrer Reihenfolge */
+    list(): Promise<WebTab[]>
+    /** Speichert die bearbeitete Liste (geprüft im Hauptprozess); entfernte Tabs verlieren ihre Anmeldung */
+    save(tabs: WebTab[]): Promise<WebTab[]>
     hide(): Promise<void>
     nav(action: 'back' | 'forward' | 'reload'): Promise<void>
   }
@@ -424,6 +423,10 @@ export interface UniApi {
     global(query: string): Promise<SearchResult[]>
   }
   anki: {
+    /** Pfad des installierten echten Anki oder null */
+    findExternal(): Promise<string | null>
+    /** Startet das installierte Anki; false, wenn keins gefunden wurde */
+    launchExternal(): Promise<boolean>
     decks(): Promise<AnkiDeck[]>
     notetypes(): Promise<AnkiNotetype[]>
     createDeck(name: string): Promise<number>

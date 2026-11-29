@@ -2,33 +2,53 @@ import { BrowserWindow, WebContentsView, session } from 'electron'
 import { guardServiceView, openExternalSafe } from './links'
 import { SECURE_WEB_PREFERENCES } from './security'
 import { pathToFileURL } from 'url'
-import { WEB_MODULES, type Bounds, type WebModuleId } from '@shared/ipc'
+import type { Bounds } from '@shared/ipc'
+import { partitionOf, type WebTab } from '@shared/webtabs'
+import { persistSessionCookies } from './sessions'
 
-const views = new Map<WebModuleId, WebContentsView>()
+const views = new Map<string, { view: WebContentsView; url: string }>()
 let active: WebContentsView | null = null
+const persisted = new Set<string>()
 
-function create(win: BrowserWindow, id: WebModuleId): WebContentsView {
-  const view = new WebContentsView({ webPreferences: { ...SECURE_WEB_PREFERENCES, partition: WEB_MODULES[id].partition } })
+function create(win: BrowserWindow, tab: WebTab): WebContentsView {
+  const partition = partitionOf(tab.id)
+  // Neu angelegte Tabs sollen ihre Anmeldung ebenfalls über Neustarts behalten
+  if (!persisted.has(partition)) {
+    persisted.add(partition)
+    persistSessionCookies(session.fromPartition(partition))
+  }
+  const view = new WebContentsView({ webPreferences: { ...SECURE_WEB_PREFERENCES, partition } })
   // Login-Popups (Microsoft/Shibboleth, AMBOSS inkl. Google/Apple-Anmeldung) bleiben in der App, alles andere
   // geht nur über https in den Standardbrowser; fremde Schemata werden nie geladen
   guardServiceView(view.webContents)
-  view.webContents.loadURL(WEB_MODULES[id].url)
-  views.set(id, view)
+  view.webContents.loadURL(tab.url)
+  views.set(tab.id, { view, url: tab.url })
   win.contentView.addChildView(view)
   return view
 }
 
-export function showWeb(win: BrowserWindow, id: WebModuleId, bounds: Bounds): void {
+/** Für Partitionen, die schon beim Start bekannt sind (dort hängt persistSessionCookies bereits) */
+export function markPersisted(partitions: string[]): void {
+  partitions.forEach((p) => persisted.add(p))
+}
+
+export function showWeb(win: BrowserWindow, tab: WebTab, bounds: Bounds): void {
   if (active) active.setVisible(false)
-  const view = views.get(id) ?? create(win, id)
+  const entry = views.get(tab.id)
+  // Wurde die Startseite in den Einstellungen geändert, dorthin wechseln
+  if (entry && entry.url !== tab.url) {
+    entry.url = tab.url
+    entry.view.webContents.loadURL(tab.url)
+  }
+  const view = entry?.view ?? create(win, tab)
   view.setBounds(bounds)
   view.setVisible(true)
   active = view
 }
 
 /** Schließt die Ansicht und löscht Cookies, Storage und Cache der Partition. */
-export async function resetPartition(win: BrowserWindow, partition: string, id?: WebModuleId): Promise<void> {
-  const view = id ? views.get(id) : undefined
+export async function resetPartition(win: BrowserWindow, partition: string, id?: string): Promise<void> {
+  const view = id ? views.get(id)?.view : undefined
   if (view) {
     if (active === view) active = null
     views.delete(id!)

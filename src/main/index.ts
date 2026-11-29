@@ -12,7 +12,9 @@ import { createGuardedHandle } from './ipc'
 import * as v from '@shared/validate'
 import { mark, trackWindowPerf } from './perf'
 import { getDb, kvDelete, kvGet, kvSet } from './db'
-import { hideWeb, navWeb, resetPartition, showWeb } from './views'
+import { hideWeb, markPersisted, navWeb, resetPartition, showWeb } from './views'
+import { findWebTab, listWebTabs, saveWebTabs, webPartitions } from './webtabs'
+import { partitionOf } from '@shared/webtabs'
 import * as cal from './calendar/ical'
 import * as docs from './docs/library'
 import { flushSessionsOnQuit, persistSessionCookies } from './sessions'
@@ -33,8 +35,9 @@ import * as ankiSched from './anki/sched'
 import * as ankiImport from './anki/import'
 import { summarizeImport } from '@shared/format'
 import { exportDeck } from './anki/export'
+import { findAnki, launchAnki } from './anki/external'
 import { addImage, registerMediaHandler, registerMediaScheme } from './anki/media'
-import { WEB_MODULES, type AnkiBrowseQuery, type AnkiDownloadEvent, type AnkiNoteInput, type AnkiProgress, type CalendarEventInput, type DocUpdate, type SessionId, type TodoInput, type TodoStatus } from '@shared/ipc'
+import { type AnkiBrowseQuery, type AnkiDownloadEvent, type AnkiNoteInput, type AnkiProgress, type CalendarEventInput, type DocUpdate, type SessionId, type TodoInput, type TodoStatus } from '@shared/ipc'
 
 // Selbsttest (--selftest=<Datei>): arbeitet mit eigenen, temporären Daten, damit weder die echten Nutzerdaten
 // noch die Einzelinstanz-Sperre einer laufenden App berührt werden
@@ -93,7 +96,23 @@ function registerIpc(win: BrowserWindow): void {
   getDb() // Datenbank öffnen und Migrationen früh ausführen
   // Nur die eigene Oberfläche darf die App-Schnittstelle aufrufen – nicht eingebettete Webseiten oder fremde Frames
   const handle = createGuardedHandle(win)
-  handle('web:show', (_e, id, bounds) => showWeb(win, v.ownKey(id, WEB_MODULES), v.bounds(bounds)))
+  // Jeder Web-Tab legt Dokument-Downloads im Doc-Hub ab, in einem Ordner mit seinem Namen
+  const capturing = new Set<string>()
+  handle('web:show', (_e, id, bounds) => {
+    const tab = findWebTab(id)
+    if (!capturing.has(tab.id)) {
+      capturing.add(tab.id)
+      docs.captureDownloads(session.fromPartition(partitionOf(tab.id)), win, () => listWebTabs().find((t) => t.id === tab.id)?.name ?? tab.name)
+    }
+    showWeb(win, tab, v.bounds(bounds))
+  })
+  handle('web:list', () => listWebTabs())
+  // Entfernte Tabs verlieren ihre Anmeldungen und gespeicherten Daten
+  handle('web:save', async (_e, tabs: unknown) => {
+    const { tabs: saved, removed } = saveWebTabs(tabs)
+    for (const t of removed) await resetPartition(win, partitionOf(t.id), t.id)
+    return saved
+  })
   handle('web:hide', () => hideWeb())
   handle('web:nav', (_e, action) => navWeb(v.oneOf(action, ['back', 'forward', 'reload'] as const)))
 
@@ -168,10 +187,12 @@ function registerIpc(win: BrowserWindow): void {
   handle('anki:importText', (_e, deckId: number, header: boolean) => ankiImport.importTextDialog(win, v.id(deckId), v.bool(header)))
   handle('anki:exportDeck', (_e, deckId: number, withProgress: boolean) => exportDeck(win, v.id(deckId), v.bool(withProgress), sendProgress))
   handle('anki:addImage', () => addImage(win))
+  handle('anki:findExternal', () => findAnki())
+  handle('anki:launchExternal', () => launchAnki())
 
   handle('sessions:reset', async (_e, id: SessionId) => {
-    const service = v.ownKey(id, WEB_MODULES, 'Dienst')
-    await resetPartition(win, WEB_MODULES[service].partition, service)
+    const tab = findWebTab(id)
+    await resetPartition(win, partitionOf(tab.id), tab.id)
   })
 
   // Benachrichtigung aus der Oberfläche (z. B. Ende einer Pomodoro-Phase)
@@ -259,7 +280,7 @@ function captureAnkiDownloads(win: BrowserWindow): void {
     else if (ev.status === 'error') toast('Anki-Import fehlgeschlagen', `${ev.filename}\n${ev.error ?? ''}`, false)
   }
   ankiImport.captureApkgDownloads(
-    session.fromPartition(WEB_MODULES.lehre.partition),
+    session.fromPartition(partitionOf('lehre')),
     (p) => !win.isDestroyed() && win.webContents.send('anki:progress', p),
     send
   )
@@ -303,13 +324,12 @@ app.whenReady().then(() => {
   registerIpc(win)
   // Integritätsprüfung und Tagessicherung können bei großen Datenbanken dauern: erst nach dem ersten Bild
   win.once('ready-to-show', () => setTimeout(runStartupChecks, 3000))
-  docs.captureDownloads(session.fromPartition(WEB_MODULES.mail.partition), win, 'Exchange')
-  docs.captureDownloads(session.fromPartition(WEB_MODULES.lehre.partition), win, 'lehre.charite')
   captureAnkiDownloads(win)
   // Anmeldungen (Exchange, lehre.charite) sollen App-Neustarts überleben
-  const loginPartitions = Object.values(WEB_MODULES).map((m) => m.partition)
+  const loginPartitions = webPartitions()
   loginPartitions.forEach((p) => persistSessionCookies(session.fromPartition(p)))
-  flushSessionsOnQuit(loginPartitions)
+  markPersisted(loginPartitions)
+  flushSessionsOnQuit(webPartitions)
   startReminders(win)
   startDeadlineAndBreakReminders(win)
   // Altlast: gespeicherten Moodle-Token entfernen

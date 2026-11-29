@@ -31,7 +31,7 @@ export function persistSessionCookies(ses: Session): void {
 }
 
 /** Cookies und Speicher der Partitionen beim Beenden sicher auf die Platte schreiben. */
-export function flushSessionsOnQuit(partitions: string[]): void {
+export function flushSessionsOnQuit(partitions: () => string[]): void {
   let flushed = false
   app.on('before-quit', (event) => {
     if (flushed) return
@@ -41,7 +41,7 @@ export function flushSessionsOnQuit(partitions: string[]): void {
     // Falls das Schreiben hängt, trotzdem beenden
     const timeout = setTimeout(done, 3000)
     Promise.all(
-      partitions.map(async (p) => {
+      partitions().map(async (p) => {
         const ses = session.fromPartition(p)
         ses.flushStorageData()
         await ses.cookies.flushStore()

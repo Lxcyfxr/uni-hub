@@ -5,13 +5,16 @@ import type { AppInfo, SessionId } from '@shared/ipc'
 import ownLicense from '../../../../LICENSE?raw'
 import { useThemeMode, type ThemeMode } from './themeMode'
 import { NEUTRAL_FILL } from '../theme/colors'
+import { WebTabsSettings } from './WebTabsSettings'
+import { useWebTabs } from './webTabsStore'
 
-const SERVICES: { id: SessionId; name: string; hint: string }[] = [
-  { id: 'mail', name: 'Exchange', hint: 'Outlook Web (oow.charite.de)' },
-  { id: 'lehre', name: 'lehre.charite', hint: 'lehre.charite.de' },
-  { id: 'amboss', name: 'AMBOSS', hint: 'next.amboss.com' },
-  { id: 'moses', name: 'MOSES', hint: 'moses.charite.de' }
-]
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname
+  } catch {
+    return url
+  }
+}
 
 const REMINDER_KEY = 'ui.calReminder'
 const LEADS = [
@@ -289,6 +292,52 @@ function Background() {
   )
 }
 
+/** Gleicher Schlüssel in App.tsx: Der Anki-Tab startet dann das installierte Anki statt der eingebauten Ansicht */
+const ANKI_EXTERNAL_KEY = 'ui.ankiExternal'
+
+function AnkiSettings() {
+  const [on, setOn] = useState(false)
+  const [path, setPath] = useState<string | null | undefined>(undefined)
+  useEffect(() => {
+    window.uni.ui.get(ANKI_EXTERNAL_KEY).then((v) => setOn(v === '1'))
+    window.uni.anki.findExternal().then(setPath).catch(() => setPath(null))
+  }, [])
+
+  return (
+    <Card title="Anki" style={{ marginBottom: 16 }}>
+      <Space style={{ width: '100%', justifyContent: 'space-between' }} align="start">
+        <div>
+          <Typography.Text strong>Installiertes Anki verwenden</Typography.Text>
+          <div>
+            <Typography.Text type="secondary">
+              Ein Klick auf den Anki-Tab öffnet das auf diesem Computer installierte Anki statt der eingebauten Kartenansicht. Deine Karten in Uni-Hub
+              bleiben erhalten; per Export (.apkg) kannst du sie in Anki übernehmen.
+            </Typography.Text>
+          </div>
+          {path && (
+            <Typography.Text type="secondary" style={{ display: 'block', marginTop: 4 }}>
+              Gefunden: {path}
+            </Typography.Text>
+          )}
+          {path === null && (
+            <Typography.Text type="warning" style={{ display: 'block', marginTop: 4 }}>
+              Anki wurde auf diesem Computer nicht gefunden. Installiere es von ankiweb.net und öffne die Einstellungen danach erneut.
+            </Typography.Text>
+          )}
+        </div>
+        <Switch
+          checked={on}
+          disabled={path === undefined || (path === null && !on)}
+          onChange={(v) => {
+            setOn(v)
+            window.uni.ui.set(ANKI_EXTERNAL_KEY, v ? '1' : '0').catch(() => {})
+          }}
+        />
+      </Space>
+    </Card>
+  )
+}
+
 const cleanErr = (e: unknown) => String((e as Error)?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
 
 function Maintenance() {
@@ -424,6 +473,7 @@ function About() {
 
 export function SettingsView() {
   const [busy, setBusy] = useState<SessionId | null>(null)
+  const webTabs = useWebTabs((s) => s.tabs)
   const { mode, setMode } = useThemeMode()
   const { message } = App.useApp()
 
@@ -454,6 +504,8 @@ export function SettingsView() {
       </Card>
       <Reminders />
       <Background />
+      <AnkiSettings />
+      <WebTabsSettings />
       <ReportIssue />
       <Card title="Sitzungen widerrufen">
         <Typography.Paragraph type="secondary">
@@ -461,7 +513,7 @@ export function SettingsView() {
           musst du dich beim Dienst neu anmelden.
         </Typography.Paragraph>
         <List
-          dataSource={SERVICES}
+          dataSource={webTabs.map((t) => ({ id: t.id, name: t.name, hint: hostOf(t.url) }))}
           renderItem={(s) => (
             <List.Item
               actions={[

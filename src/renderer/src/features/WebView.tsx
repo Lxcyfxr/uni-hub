@@ -1,12 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { Button, Space, theme } from 'antd'
 import { ArrowLeftOutlined, ArrowRightOutlined, ReloadOutlined } from '@ant-design/icons'
-import type { WebModuleId } from '@shared/ipc'
 import { useOverlay } from './searchStore'
 
 const TOOLBAR_H = 44
 
-export function WebView({ id }: { id: WebModuleId }) {
+export function WebView({ id }: { id: string }) {
   const host = useRef<HTMLDivElement>(null)
   const { token } = theme.useToken()
   // Die native Ansicht liegt über dem DOM und weicht der Suchleiste
