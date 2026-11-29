@@ -24,6 +24,7 @@ import { WebView } from './features/WebView'
 import { HomeView } from './features/HomeView'
 import { PHASE_LABEL, fmtClock, phaseMs, usePomodoro } from './features/pomodoro'
 import { SearchPalette } from './features/SearchPalette'
+import { useWebTabs } from './features/webTabsStore'
 import { PHASE, ON_DARK } from './theme/colors'
 
 // Die Startseite ist sofort da; alle anderen Bereiche werden erst beim ersten Öffnen geladen.
@@ -33,6 +34,8 @@ const CalendarView = lazy(() => import('./features/CalendarView').then((m) => ({
 const DocsView = lazy(() => import('./features/DocsView').then((m) => ({ default: m.DocsView })))
 const AnkiView = lazy(() => import('./features/AnkiView').then((m) => ({ default: m.AnkiView })))
 const StudyView = lazy(() => import('./features/StudyView').then((m) => ({ default: m.StudyView })))
+/** Gleicher Schlüssel in SettingsView.tsx (dort lazy geladen, deshalb nicht von dort importiert) */
+const ANKI_EXTERNAL_KEY = 'ui.ankiExternal'
 const SettingsView = lazy(() => import('./features/SettingsView').then((m) => ({ default: m.SettingsView })))
 
 const NAV: { key: ModuleId; label: string; icon: ReactNode }[] = [
@@ -41,12 +44,11 @@ const NAV: { key: ModuleId; label: string; icon: ReactNode }[] = [
   { key: 'study', label: 'Lernplaner', icon: <ScheduleOutlined /> },
   { key: 'calendar', label: 'Kalender', icon: <CalendarOutlined /> },
   { key: 'docs', label: 'Doc-Hub', icon: <FileTextOutlined /> },
-  { key: 'anki', label: 'Anki', icon: <BookOutlined /> },
-  { key: 'mail', label: 'Exchange', icon: <MailOutlined /> },
-  { key: 'lehre', label: 'lehre.charite', icon: <GlobalOutlined /> },
-  { key: 'amboss', label: 'AMBOSS', icon: <MedicineBoxOutlined /> },
-  { key: 'moses', label: 'MOSES', icon: <SolutionOutlined /> }
+  { key: 'anki', label: 'Anki', icon: <BookOutlined /> }
 ]
+
+/** Symbole der mitgelieferten Web-Tabs; eigene Tabs bekommen die Weltkugel */
+const WEB_ICONS: Record<string, ReactNode> = { mail: <MailOutlined />, amboss: <MedicineBoxOutlined />, moses: <SolutionOutlined /> }
 
 /** Dauerhafter Timer über den Einstellungen; eigene Komponente, damit nur sie sekündlich neu rendert. */
 function PomodoroDock({ compact, onOpen }: { compact: boolean; onOpen: () => void }) {
@@ -91,7 +93,15 @@ export function App() {
   const { token } = theme.useToken()
   useEffect(() => {
     usePomodoro.getState().load()
+    useWebTabs.getState().load().catch(() => {})
   }, [])
+  const webTabs = useWebTabs((s) => s.tabs)
+  const nav = [...NAV, ...webTabs.map((t) => ({ key: t.id, label: t.name, icon: WEB_ICONS[t.id] ?? <GlobalOutlined /> }))]
+  const webTab = webTabs.find((t) => t.id === mod)
+  // Wurde der offene Web-Tab in den Einstellungen entfernt, zurück zur Übersicht
+  useEffect(() => {
+    if (!NAV.some((n) => n.key === mod) && mod !== 'settings' && !webTab) setMod('home')
+  }, [mod, webTab])
 
   // Strg+K öffnet bzw. schließt die globale Suche
   useEffect(() => {
@@ -117,6 +127,22 @@ export function App() {
   useEffect(() => {
     window.uni.ui.get('ui.navCollapsed').then((v) => setCollapsed(v === '1'))
   }, [])
+
+  // Ist in den Einstellungen das installierte Anki gewählt, startet der Anki-Tab dieses statt der eingebauten Ansicht
+  const openNav = async (key: ModuleId) => {
+    if (key === 'anki' && (await window.uni.ui.get(ANKI_EXTERNAL_KEY)) === '1') {
+      try {
+        if (await window.uni.anki.launchExternal()) {
+          message.success('Anki wird geöffnet')
+          return
+        }
+        message.warning('Anki wurde nicht gefunden, die eingebaute Ansicht wird geöffnet')
+      } catch (e) {
+        message.error(`Anki ließ sich nicht starten: ${(e as Error).message}`)
+      }
+    }
+    setMod(key)
+  }
 
   const toggleCollapsed = () => {
     const next = !collapsed
@@ -163,7 +189,7 @@ export function App() {
                 )}
               </Button>
             </div>
-            <Menu theme="dark" mode="inline" selectedKeys={[mod]} items={NAV} onClick={(e) => setMod(e.key as ModuleId)} />
+            <Menu theme="dark" mode="inline" selectedKeys={[mod]} items={nav} onClick={(e) => openNav(e.key as ModuleId)} />
           </div>
           <PomodoroDock compact={collapsed} onOpen={() => setMod('study')} />
           <Menu
@@ -192,10 +218,10 @@ export function App() {
           <CalendarView />
         ) : mod === 'settings' ? (
           <SettingsView />
-        ) : mod === 'mail' || mod === 'lehre' || mod === 'amboss' || mod === 'moses' ? (
-          <WebView id={mod} key={mod} />
+        ) : webTab ? (
+          <WebView id={webTab.id} key={webTab.id} />
         ) : (
-          <Result status="info" title={NAV.find((n) => n.key === mod)!.label} subTitle="Folgt in einer späteren Phase." />
+          <Result status="info" title={nav.find((n) => n.key === mod)?.label ?? ''} subTitle="Folgt in einer späteren Phase." />
         )}
         </Suspense>
       </Layout.Content>

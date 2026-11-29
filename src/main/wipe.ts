@@ -3,7 +3,7 @@ import { rm } from 'fs/promises'
 import { join } from 'path'
 import { closeDb } from './db'
 import { releaseDocView } from './views'
-import { WEB_MODULES } from '@shared/ipc'
+import { webPartitions } from './webtabs'
 
 /** Datenbank, importierte Dokumente, Anki-Karten samt Medien und Sicherungen (das Protokoll enthält keine Nutzerdaten) */
 const USER_DATA = ['unihub.db', 'unihub.db-wal', 'unihub.db-shm', 'docs', 'anki', 'backups']
@@ -19,7 +19,7 @@ export interface WipeResult {
  */
 export async function wipeLocalData(opts: { relaunch: boolean }): Promise<WipeResult> {
   releaseDocView()
-  const partitions = [...Object.values(WEB_MODULES).map((m) => m.partition), 'doc-viewer']
+  const partitions = [...webPartitions(), 'doc-viewer']
   for (const name of partitions) {
     const ses = session.fromPartition(name)
     await ses.clearStorageData()

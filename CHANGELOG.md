@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an Uni-Hub. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Hinzugefügt
+- **Installiertes Anki verwenden:** Neuer Schalter unter *Einstellungen → Anki*. Ist er an, öffnet ein Klick auf den Anki-Tab das auf dem Computer installierte Anki statt der eingebauten Kartenansicht. Wird Anki nicht gefunden, öffnet sich weiter die eingebaute Ansicht.
+- **Web-Tabs anpassen:** Unter *Einstellungen → Web-Tabs* lassen sich Name, Startseite und Reihenfolge der Web-Tabs ändern sowie eigene Webseiten hinzufügen und entfernen (nur `https`). Jeder Tab hat eine eigene Anmeldung; beim Entfernen werden Anmeldung und Daten des Tabs gelöscht, vorher warnt ein Dialog (abschaltbar mit *Nicht mehr anzeigen*). Bestehende Anmeldungen der mitgelieferten Tabs bleiben erhalten.
+- Downloads aus allen Web-Tabs (nicht nur Exchange und lehre.charite) werden in den Doc-Hub übernommen, jeweils in einen Ordner mit dem Namen des Tabs.
+
 ## [0.2.2] – 2026-10-12
 
 ### Behoben

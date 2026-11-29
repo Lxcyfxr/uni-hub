@@ -4,6 +4,8 @@ import type { UniApi } from '@shared/ipc'
 const api: UniApi = {
   web: {
     show: (id, bounds) => ipcRenderer.invoke('web:show', id, bounds),
+    list: () => ipcRenderer.invoke('web:list'),
+    save: (tabs) => ipcRenderer.invoke('web:save', tabs),
     hide: () => ipcRenderer.invoke('web:hide'),
     nav: (action) => ipcRenderer.invoke('web:nav', action)
   },
@@ -111,6 +113,8 @@ const api: UniApi = {
     importText: (deckId, header) => ipcRenderer.invoke('anki:importText', deckId, header),
     exportDeck: (deckId, withProgress) => ipcRenderer.invoke('anki:exportDeck', deckId, withProgress),
     addImage: () => ipcRenderer.invoke('anki:addImage'),
+    findExternal: () => ipcRenderer.invoke('anki:findExternal'),
+    launchExternal: () => ipcRenderer.invoke('anki:launchExternal'),
     onProgress: (cb) => {
       const handler = (_e: Electron.IpcRendererEvent, p: Parameters<typeof cb>[0]) => cb(p)
       ipcRenderer.on('anki:progress', handler)
